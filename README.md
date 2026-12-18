@@ -1,6 +1,8 @@
 # Wandex — Walking Route Generator
 
-指定距離に近く、同じ道をできるだけ往復しないループ状の散歩ルートを現在地周辺から生成するPWAです。
+[English](README.md) | [日本語](README.ja.md)
+
+A PWA that generates loop-shaped walking routes around your current location — close to a specified distance, while avoiding retracing the same roads as much as possible.
 
 [Live Demo](https://splendid-belekoy-0768b0.netlify.app/) · [Repository](https://github.com/LIAR0309/Wandex) · [![CI](https://github.com/LIAR0309/Wandex/actions/workflows/ci.yml/badge.svg)](https://github.com/LIAR0309/Wandex/actions/workflows/ci.yml)
 
@@ -10,27 +12,27 @@
 
 Wandex turns OpenStreetMap road data into a local walking graph, searches multiple route candidates, and selects a loop that balances target distance, outbound/return separation, and overlap with recent routes.
 
-散歩の目的地を決めるアプリではなく、「今日は3km歩きたい」という入力から出発地点へ戻る経路を提案するツールです。
+It is not an app for choosing a walking destination; it is a tool that takes an input like "I want to walk 3 km today" and suggests a route that returns to the starting point.
 
 ## Problem
 
-毎回同じ散歩ルートになり、距離を変えたい日でも新しい周回コースを考えるのが面倒になる。
+Walking routes tend to end up the same every time, and even on days when you want to change the distance, coming up with a new loop course is a hassle.
 
 ## Solution
 
-現在地と目標距離から歩行可能な道路を取得し、複数のループ候補を自動生成します。目標距離との差、往路と復路の重複、過去ルートとの重複を評価して、最も条件に近い候補を地図に表示します。
+It fetches walkable roads from your current location and target distance, and automatically generates multiple loop candidates. It evaluates the difference from the target distance, overlap between the outbound and return legs, and overlap with past routes, then displays the candidate that best matches the conditions on a map.
 
 ## Features
 
 | Feature | Implementation |
 | --- | --- |
-| Distance target | 0.5–10kmの範囲をスライダーで指定 |
-| Road data | Overpass APIからOpenStreetMapの歩行可能way/nodeを取得 |
-| Route search | 道路グラフ上でランダムコストを含むA*探索を反復 |
-| Loop quality | 往路使用edgeへのペナルティで復路の重複を低減 |
-| Route history | 最大10件を端末に保存し、過去edgeとの重複率を評価 |
-| Navigation handoff | waypointを含むGoogle Maps経路URLを生成 |
-| Installable UI | Web App ManifestとService Workerを含むPWA |
+| Distance target | Specify a range of 0.5–10 km with a slider |
+| Road data | Fetch walkable OpenStreetMap ways/nodes from the Overpass API |
+| Route search | Repeated A* searches with random costs on the road graph |
+| Loop quality | Reduce overlap on the return leg by penalizing edges used on the outbound leg |
+| Route history | Save up to 10 routes on the device and evaluate the overlap rate with past edges |
+| Navigation handoff | Generate a Google Maps directions URL including waypoints |
+| Installable UI | A PWA with a Web App Manifest and Service Worker |
 
 ## Architecture
 
@@ -48,12 +50,12 @@ flowchart LR
 
 ## Technical challenges
 
-- OSMのnode/wayレスポンスを、探索可能な隣接グラフへ変換する
-- API endpointの失敗や不完全な道路網を扱う
-- A*探索にランダム性を加えながら、処理時間を制限する
-- 復路で往路edgeへ重いコストを与え、単純な往復を避ける
-- 複数の方角と距離scaleを試し、指定距離に近い候補を選ぶ
-- 過去ルートのedge集合と比較し、同じコースの再提案を減らす
+- Converting OSM node/way responses into a searchable adjacency graph
+- Handling API endpoint failures and incomplete road networks
+- Adding randomness to A* searches while limiting processing time
+- Assigning heavy costs to outbound edges on the return leg to avoid simple out-and-back routes
+- Trying multiple directions and distance scales to select a candidate close to the specified distance
+- Comparing against edge sets from past routes to reduce re-suggesting the same course
 
 ## Tech stack
 
@@ -65,7 +67,7 @@ flowchart LR
 
 ## Getting started
 
-位置情報とService Workerを利用するため、ファイルを直接開かずlocalhostで配信します。
+Because it uses location information and a Service Worker, serve it over localhost rather than opening the files directly.
 
 ```bash
 git clone https://github.com/LIAR0309/Wandex.git
@@ -77,34 +79,34 @@ Open `http://localhost:3000` and allow location access when prompted.
 
 ## Usage
 
-1. 目標距離を0.5–10kmから選ぶ。
-2. `ルートを生成` を押し、位置情報を許可する。
-3. 距離と過去ルート重複率を確認する。
-4. 必要なら再生成し、`Google Mapsで開く` からナビへ渡す。
+1. Choose a target distance from 0.5–10 km.
+2. Press `ルートを生成` ("Generate route") and allow location access.
+3. Check the distance and the overlap rate with past routes.
+4. Regenerate if needed, and hand off to navigation via `Google Mapsで開く` ("Open in Google Maps").
 
 ## Design / engineering decisions
 
-- **No routing backend:** OSM取得から探索までをブラウザ内で完結させ、運用コストを抑えています。
-- **Multiple Overpass endpoints:** 単一endpoint障害時に別endpointを試します。
-- **Penalties instead of hard bans:** 往路や履歴のedgeを完全禁止せずコストを上げるため、道路が少ない地域でも候補を残します。
-- **Bounded attempts:** 方角・距離scaleを変えて探索しますが、回数とtimeoutを設けてUI停止を避けます。
-- **Offline shell, online route data:** UI assetはキャッシュしますが、新しい道路データの取得にはネット接続が必要です。
+- **No routing backend:** Everything from fetching OSM data to searching is done in the browser, keeping operating costs down.
+- **Multiple Overpass endpoints:** If a single endpoint fails, it tries another endpoint.
+- **Penalties instead of hard bans:** Instead of completely banning outbound or history edges, it raises their cost, so candidates remain available even in areas with few roads.
+- **Bounded attempts:** It searches while varying direction and distance scale, but sets limits on attempts and timeouts to avoid freezing the UI.
+- **Offline shell, online route data:** UI assets are cached, but fetching new road data requires an internet connection.
 
 ## Limitations
 
-- OSMデータの欠落、私道、工事、通行規制を完全には判断できません。現地表示と交通ルールを優先してください。
-- Overpass APIの混雑やレート制限で生成に失敗する場合があります。
-- ルートは最適性や安全性を保証するものではありません。
-- Google Maps側でwaypointが再解釈され、表示ルートと完全一致しない場合があります。
-- 自動テストは未整備です。現在の確認は静的検査と手動ブラウザ操作が中心です。
+- It cannot fully determine missing OSM data, private roads, construction, or traffic restrictions. Please prioritize on-site signs and traffic rules.
+- Generation may fail due to Overpass API congestion or rate limits.
+- Routes do not guarantee optimality or safety.
+- Waypoints may be reinterpreted on the Google Maps side and may not exactly match the displayed route.
+- Automated tests are not yet in place. Current verification is mainly static checks and manual browser operation.
 
 ## Future improvements
 
-- グラフ構築、A*、重複率、距離scoreのunit test
-- 階段、坂、歩道、路面など道路特性によるfilter/scoring
-- 生成結果のshare/exportと履歴比較UI
-- endpoint状態、取得範囲、失敗理由の診断表示
-- 実歩行ログを使った距離・経路品質の検証
+- Unit tests for graph construction, A*, overlap rate, and distance scoring
+- Filtering/scoring based on road characteristics such as stairs, slopes, sidewalks, and road surfaces
+- Sharing/exporting generated results and a history comparison UI
+- Diagnostic display of endpoint status, fetch range, and failure reasons
+- Verifying distance and route quality using actual walking logs
 
 ## License
 
